@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/enviar-foto",
+      "destination": "/index.html"
+    }
+  ]
+}

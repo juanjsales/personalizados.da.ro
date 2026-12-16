@@ -10,8 +10,10 @@ import { About } from './About';
 import { Testimonials } from './Testimonials';
 import { Contact } from './Contact';
 import { Footer } from './Footer';
+import { EnviarFoto } from './EnviarFoto';
 
 const App = () => {
+  if (window.location.pathname.replace(/\/$/, '') === '/enviar-foto') return <EnviarFoto />;
   const [activeSection, setActiveSection] = useState('home');
   const sectionRefs = useRef({});
 
