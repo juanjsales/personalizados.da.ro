@@ -25,25 +25,33 @@ export default async function handler(req, res) {
   try {
     const fotoId = String(req.query?.foto || '');
     if (fotoId) {
-      // Baixa a foto original de um envio, pelo id.
-      const { blobs } = await list({ prefix: `fotos-recebidas/${fotoId}.` });
+      // Baixa o arquivo original de um envio, foto ou video, pelo id.
+      const listas = await Promise.all([
+        list({ prefix: `fotos-recebidas/${fotoId}.` }),
+        list({ prefix: `videos-recebidos/${fotoId}.` }),
+      ]);
+      const blobs = listas.flatMap((l) => l.blobs);
       const foto = blobs.find((b) => !b.pathname.endsWith('.json'));
-      if (!foto) return res.status(404).json({ erro: 'Foto não encontrada.' });
+      if (!foto) return res.status(404).json({ erro: 'Arquivo não encontrado.' });
       const resultado = await get(foto.pathname, { access: 'private' });
       if (!resultado || resultado.statusCode !== 200 || !resultado.stream) {
-        return res.status(404).json({ erro: 'Foto não encontrada.' });
+        return res.status(404).json({ erro: 'Arquivo não encontrado.' });
       }
       res.setHeader('Content-Type', resultado.blob?.contentType || 'application/octet-stream');
       const buffer = Buffer.from(await new Response(resultado.stream).arrayBuffer());
       return res.status(200).send(buffer);
     }
 
-    const { blobs } = await list({ prefix: 'fotos-recebidas/' });
+    const listas = await Promise.all([
+      list({ prefix: 'fotos-recebidas/' }),
+      list({ prefix: 'videos-recebidos/' }),
+    ]);
+    const blobs = listas.flatMap((l) => l.blobs);
     const metas = blobs.filter((b) => b.pathname.endsWith('.json'));
     const envios = [];
     for (const meta of metas) {
       const dados = await lerJson(meta.pathname);
-      const id = meta.pathname.replace('fotos-recebidas/', '').replace(/\.json$/, '');
+      const id = meta.pathname.replace(/^(fotos|videos)-recebidos\//, '').replace(/\.json$/, '');
       envios.push({ id, ...(dados || {}), enviadoEm: dados?.enviadoEm || meta.uploadedAt });
     }
     envios.sort((a, b) => String(b.enviadoEm).localeCompare(String(a.enviadoEm)));
